@@ -1,196 +1,109 @@
-import { BrowserRouter as Router, Route, Routes, Navigate } from "react-router-dom";
-import { useEffect, useState } from "react";
-import Home from "./pages/Home";
-import Login from "./pages/Login";
-import Register from "./pages/Register";
-import FAQ from "./pages/FAQ";
-import Breathe from "./pages/Breathe";
-import Forum from "./pages/Forum";
-import Streaks from "./pages/Streaks";
-import Crisis from "./pages/Crisis";
-import Blogs from "./pages/Blogs";
-import Profile from "./pages/Profile";
-import AdminDashboard from "./pages/admin/AdminDashboard";
-import UserNavbar from "./components/UserNavbar";
-import AdminNavbar from "./components/AdminNavbar";
-import "./App.css";
-import UserManagement from "./pages/admin/UserManagement";
-import ProfileDetail from "./pages/ProfileDetail";
-import MentalHealthDirectory from "./pages/MentalHealthDirectory";
+import { lazy, Suspense } from "react";
+import { Navigate, Route, Routes } from "react-router-dom";
+import Layout from "./components/Layout.jsx";
+import ProtectedRoute from "./components/ProtectedRoute.jsx";
+import PageLoader from "./components/PageLoader.jsx";
+import { useAuth } from "./context/auth.js";
+import Homepage from "./pages/Homepage.jsx";
+import Home from "./pages/Home.jsx";
+import Login from "./pages/Login.jsx";
+import Register from "./pages/Register.jsx";
+import ForgotPassword from "./pages/ForgotPassword.jsx";
+import ResetPassword from "./pages/ResetPassword.jsx";
+import VerifyEmail from "./pages/VerifyEmail.jsx";
+import Breathe from "./pages/Breathe.jsx";
+import Crisis from "./pages/Crisis.jsx";
+import FAQ from "./pages/FAQ.jsx";
+import Blogs from "./pages/Blogs.jsx";
+import BlogDetail from "./pages/BlogDetail.jsx";
+import MentalHealthDirectory from "./pages/MentalHealthDirectory.jsx";
+import CenterDetail from "./pages/CenterDetail.jsx";
+import Resources from "./pages/Resources.jsx";
+import Notifications from "./pages/Notifications.jsx";
+import SelfCheck from "./pages/SelfCheck.jsx";
+import Sessions from "./pages/Sessions.jsx";
+import ProgramDetail, { ProgramList } from "./pages/Programs.jsx";
+import Forum from "./pages/Forum.jsx";
+import Journal from "./pages/Journal.jsx";
+import SafetyPlan from "./pages/SafetyPlan.jsx";
+import Profile from "./pages/Profile.jsx";
+import NotFound from "./pages/NotFound.jsx";
 
+// Chart-heavy and admin-only pages load on demand.
+const Insights = lazy(() => import("./pages/Insights.jsx"));
+const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard.jsx"));
+const UserManagement = lazy(() => import("./pages/admin/UserManagement.jsx"));
+const Moderation = lazy(() => import("./pages/admin/Moderation.jsx"));
+const Analytics = lazy(() => import("./pages/admin/Analytics.jsx"));
+const ManageCenters = lazy(() => import("./pages/admin/ManageCenters.jsx"));
+const ManageBlogs = lazy(() => import("./pages/admin/ManageBlogs.jsx"));
+const ManageResources = lazy(() => import("./pages/admin/ManageResources.jsx"));
+const AuditLog = lazy(() => import("./pages/admin/AuditLog.jsx"));
 
-function ProtectedRoute({ isAuthenticated, allowedRoles = [], children }) {
-  const token = localStorage.getItem("token");
-  const user = localStorage.getItem("user") ? JSON.parse(localStorage.getItem("user")) : null;
-
-  if (!isAuthenticated || !user || !allowedRoles.includes(user.role)) {
-    return <Navigate to="/login" />;
-  }
-
-  return children;
+function Landing() {
+  const { user, status } = useAuth();
+  if (status === "loading") return <PageLoader />;
+  return user ? <Home /> : <Homepage />;
 }
 
-function App() {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [streak, setStreak] = useState(null);
-  const [user, setUser] = useState(null);
-
-  useEffect(() => {
-    const token = localStorage.getItem("token");
-    const userData = localStorage.getItem("user");
-    setIsAuthenticated(!!token);
-
-    if (userData) {
-      const parsedUser = JSON.parse(userData);
-      setUser(parsedUser);
-    }
-
-    if (token) {
-      fetch("/api/streak", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      })
-        .then(async (res) => {
-          const text = await res.text();
-          console.log("Raw streak response:", text);
-          return JSON.parse(text);
-        })
-        .then((data) => {
-          setStreak(data.streak);
-        })
-        .catch((err) => console.error("Failed to fetch streak:", err));
-    }
-
-    setLoading(false);
-  }, []);
-
-  const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    setIsAuthenticated(false);
-    setStreak(null);
-    setUser(null);
-    // Navigate('/');
-  };
-
-  if (loading) return null;
-
+export default function App() {
   return (
-    <>
-      {isAuthenticated && user?.role === "user" && (
-        <UserNavbar isAuthenticated={isAuthenticated} onLogout={handleLogout} streak={streak} />
-      )}
-      {isAuthenticated && user?.role === "admin" && (
-        <AdminNavbar onLogout={handleLogout} />
-      )}
+    <Suspense fallback={<PageLoader />}>
       <Routes>
-        <Route path="/login" element={<Login setAuth={setIsAuthenticated} />} />
-        <Route path="/register" element={<Register setAuth={setIsAuthenticated} />} />
+        <Route element={<Layout />}>
+          {/* Public */}
+          <Route index element={<Landing />} />
+          <Route path="login" element={<Login />} />
+          <Route path="register" element={<Register />} />
+          <Route path="forgot-password" element={<ForgotPassword />} />
+          <Route path="reset-password" element={<ResetPassword />} />
+          <Route path="verify-email" element={<VerifyEmail />} />
+          <Route path="crisis" element={<Crisis />} />
+          <Route path="breathe" element={<Breathe />} />
+          <Route path="faq" element={<FAQ />} />
+          <Route path="blogs" element={<Blogs />} />
+          <Route path="blogs/:id" element={<BlogDetail />} />
+          <Route path="directory" element={<MentalHealthDirectory />} />
+          <Route path="directory/:id" element={<CenterDetail />} />
+          <Route path="resources" element={<Resources />} />
+          {/* Old links */}
+          <Route path="cardprofile/:id" element={<Navigate to="/directory" replace />} />
+          <Route path="streaks" element={<Navigate to="/insights" replace />} />
+          <Route path="admin/dashboard" element={<Navigate to="/admin" replace />} />
 
-        {/* User-only Routes */}
-        <Route
-  path="/"
-  element={
-            <ProtectedRoute isAuthenticated={isAuthenticated} allowedRoles={["user"]}>
-        <Home />
-            </ProtectedRoute>
-  }
-/>
-        <Route
-          path="/faq"
-          element={
-            <ProtectedRoute isAuthenticated={isAuthenticated} allowedRoles={["user"]}>
-              <FAQ />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/breathe"
-          element={
-            <ProtectedRoute isAuthenticated={isAuthenticated} allowedRoles={["user"]}>
-              <Breathe />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/forum"
-          element={
-            <ProtectedRoute isAuthenticated={isAuthenticated} allowedRoles={["user"]}>
-              <Forum />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/streaks"
-          element={
-            <ProtectedRoute isAuthenticated={isAuthenticated} allowedRoles={["user"]}>
-              <Streaks />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/crisis"
-          element={
-            <ProtectedRoute isAuthenticated={isAuthenticated} allowedRoles={["user"]}>
-              <Crisis />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/blogs"
-          element={
-            <ProtectedRoute isAuthenticated={isAuthenticated} allowedRoles={["user"]}>
-              <Blogs />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/directory"
-          element={
-            <ProtectedRoute isAuthenticated={isAuthenticated} allowedRoles={["user"]}>
-              <MentalHealthDirectory />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/cardprofile/:id"
-          element={
-            <ProtectedRoute isAuthenticated={isAuthenticated} allowedRoles={["user"]}>
-              <ProfileDetail  />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/profile"
-          element={
-            <ProtectedRoute isAuthenticated={isAuthenticated} allowedRoles={["user"]}>
-              <Profile />
-            </ProtectedRoute>
-          }
-        />
+          {/* Any logged-in user */}
+          <Route element={<ProtectedRoute />}>
+            <Route path="insights" element={<Insights />} />
+            <Route path="journal" element={<Journal />} />
+            <Route path="forum" element={<Forum />} />
+            <Route path="safety-plan" element={<SafetyPlan />} />
+            <Route path="profile" element={<Profile />} />
+            <Route path="notifications" element={<Notifications />} />
+            <Route path="self-check" element={<SelfCheck />} />
+            <Route path="sessions" element={<Sessions />} />
+            <Route path="programs" element={<ProgramList />} />
+            <Route path="programs/:id" element={<ProgramDetail />} />
+          </Route>
 
-        {/* Admin-only Routes */}
-        <Route
-          path="/admin/dashboard"
-          element={
-            <ProtectedRoute isAuthenticated={isAuthenticated} allowedRoles={["admin"]}>
-              <AdminDashboard />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/admin/users"
-          element={
-            <ProtectedRoute isAuthenticated={isAuthenticated} allowedRoles={["admin"]}>
-              <UserManagement />
-            </ProtectedRoute>
-          }
-        />
+          {/* Writers */}
+          <Route element={<ProtectedRoute roles={["admin", "counselor"]} />}>
+            <Route path="manage/blogs" element={<ManageBlogs />} />
+          </Route>
+
+          {/* Admins */}
+          <Route path="admin" element={<ProtectedRoute roles={["admin"]} />}>
+            <Route index element={<AdminDashboard />} />
+            <Route path="users" element={<UserManagement />} />
+            <Route path="moderation" element={<Moderation />} />
+            <Route path="analytics" element={<Analytics />} />
+            <Route path="centers" element={<ManageCenters />} />
+            <Route path="resources" element={<ManageResources />} />
+            <Route path="audit" element={<AuditLog />} />
+          </Route>
+
+          <Route path="*" element={<NotFound />} />
+        </Route>
       </Routes>
-    </>
+    </Suspense>
   );
 }
-
-export default App;
