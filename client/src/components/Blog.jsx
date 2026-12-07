@@ -1,21 +1,35 @@
-import React from "react";
+import { Link } from "react-router-dom";
+import { useI18n } from "../i18n/context.js";
+import { formatDate } from "../lib/format.js";
 import "./Blog.css";
 
-const Blog = ({ blog }) => {
-  return (
-    <div className="blog-card">
-      <h3 className="blog-title">{blog.title}</h3>
-      <p className="blog-snippet">
-        {blog.content.length > 200
-          ? blog.content.slice(0, 200) + "..."
-          : blog.content}
-      </p>
-      <div className="blog-footer">
-        <span>By: @{blog.author.username}</span>
-        <span>{new Date(blog.createdAt).toLocaleDateString()}</span>
-      </div>
-    </div>
-  );
-};
+const SNIPPET_LENGTH = 220;
 
-export default Blog;
+/** Article preview card for the blog list. */
+export default function BlogCard({ blog }) {
+  const { t, locale } = useI18n();
+  const snippet =
+    blog.content.length > SNIPPET_LENGTH ? `${blog.content.slice(0, SNIPPET_LENGTH).trimEnd()}…` : blog.content;
+
+  return (
+    <article className="blog-card card">
+      <h2 className="card-title">
+        <Link to={`/blogs/${blog._id}`}>{blog.title}</Link>
+      </h2>
+      <p className="muted small">
+        {t("blogs.byline", { author: blog.author?.username ?? t("blogs.team") })} ·{" "}
+        {formatDate(blog.createdAt, locale)}
+      </p>
+      <p>{snippet}</p>
+      {blog.tags?.length > 0 && (
+        <div className="row">
+          {blog.tags.map((tag) => (
+            <span key={tag} className="badge">
+              {tag}
+            </span>
+          ))}
+        </div>
+      )}
+    </article>
+  );
+}

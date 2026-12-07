@@ -1,23 +1,15 @@
-.blog-card {
-  background: white;
-  border-radius: 8px;
-  padding: 1rem;
-  margin-bottom: 1.5rem;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+.blog-card .card-title a {
+  color: var(--color-text);
+  text-decoration: none;
 }
 
-.blog-title {
-  font-size: 1.25rem;
-  font-weight: bold;
+.blog-card .card-title a:hover {
+  color: var(--color-primary);
+  text-decoration: underline;
 }
 
-.blog-snippet {
-  margin: 0.5rem 0;
-}
-
-.blog-footer {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.85rem;
-  color: #666;
+.blog-article {
+  white-space: pre-line;
+  font-size: 1.05rem;
+  line-height: 1.75;
 }
