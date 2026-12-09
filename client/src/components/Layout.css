@@ -1,0 +1,40 @@
+main {
+  min-height: calc(100vh - 200px);
+}
+
+main:focus {
+  outline: none;
+}
+
+.verify-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-accent-soft);
+  font-size: 0.925rem;
+}
+
+/* Always-reachable crisis link on small screens, where the navbar button is tucked in the menu. */
+.crisis-fab {
+  display: none;
+  position: fixed;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  z-index: 90;
+  padding: 0.6rem 1rem;
+  border-radius: 999px;
+  background: var(--color-danger);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: var(--shadow);
+}
+
+@media (max-width: 1100px) {
+  .crisis-fab {
+    display: inline-block;
+  }
+}
