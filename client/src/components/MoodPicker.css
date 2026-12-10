@@ -1,0 +1,56 @@
+.mood-picker {
+  display: grid;
+  gap: var(--space-2);
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+}
+
+.mood-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-2);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease, background-color 0.15s ease;
+}
+
+.mood-option:hover:not(:disabled) {
+  border-color: var(--mood-color);
+  transform: translateY(-2px);
+}
+
+.mood-option[aria-checked="true"] {
+  border-color: var(--mood-color);
+  background: color-mix(in srgb, var(--mood-color) 16%, var(--color-surface));
+  font-weight: 700;
+}
+
+.mood-emoji {
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.mood-label {
+  font-size: 0.9rem;
+}
+
+.mood-picker--small {
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+}
+
+.mood-picker--small .mood-option {
+  padding: var(--space-2) var(--space-1);
+}
+
+.mood-picker--small .mood-emoji {
+  font-size: 1.4rem;
+}
+
+.mood-picker--small .mood-label {
+  font-size: 0.8rem;
+}
