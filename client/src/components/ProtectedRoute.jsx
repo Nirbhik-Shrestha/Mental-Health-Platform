@@ -1,12 +1,17 @@
-import { Navigate } from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { useAuth, homePathFor } from "../context/auth.js";
+import PageLoader from "./PageLoader.jsx";
 
-export default function ProtectedRoute({ children, allowedRoles }) {
-  const token = localStorage.getItem("token");
-  const user = JSON.parse(localStorage.getItem("user"));
+/**
+ * Renders child routes only for logged-in users (optionally with one of `roles`).
+ * This only shapes the UI - the API enforces the same rules.
+ */
+export default function ProtectedRoute({ roles }) {
+  const { user, status } = useAuth();
+  const location = useLocation();
 
-  if (!token || !user || !allowedRoles.includes(user.role)) {
-    return <Navigate to="/login" />;
-  }
-
-  return children;
+  if (status === "loading") return <PageLoader />;
+  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  if (roles && !roles.includes(user.role)) return <Navigate to={homePathFor(user)} replace />;
+  return <Outlet />;
 }
