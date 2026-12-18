@@ -1,56 +1,79 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
+import api, { errorMessage } from "../../api/client.js";
+import { useAuth } from "../../context/auth.js";
+import { useI18n } from "../../i18n/context.js";
+import { formatNumber } from "../../lib/format.js";
 import "./AdminDashboard.css";
 
+const SECTIONS = [
+  { to: "/admin/moderation", key: "moderation", icon: "🛡️" },
+  { to: "/admin/users", key: "users", icon: "👥" },
+  { to: "/admin/analytics", key: "analytics", icon: "📊" },
+  { to: "/admin/centers", key: "centers", icon: "🏥" },
+  { to: "/admin/resources", key: "resources", icon: "📚" },
+  { to: "/admin/audit", key: "audit", icon: "🧾" },
+  { to: "/manage/blogs", key: "blogs", icon: "📝" },
+];
+
 export default function AdminDashboard() {
-  const navigate = useNavigate();
-  const [admin, setAdmin] = useState(null);
+  const { user } = useAuth();
+  const { t, locale } = useI18n();
+  const [stats, setStats] = useState(null);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    const userData = localStorage.getItem("user");
-
-    if (!token || !userData) {
-      navigate("/login");
-      return;
-    }
-
-    const user = JSON.parse(userData);
-
-    if (user.role !== "admin") {
-      navigate("/"); // prevent non-admins
-    } else {
-      setAdmin(user);
-    }
-  }, [navigate]);
-
-  if (!admin) return <div className="admin-dashboard">Loading admin data...</div>;
+    api
+      .get("/admin/analytics")
+      .then(({ data }) => setStats(data))
+      .catch((err) => setError(errorMessage(err, t("errors.load"))));
+  }, [t]);
 
   return (
-    <div className="admin-dashboard">
-      <header className="admin-header">
-        <h1>Welcome, {admin.username}</h1>
-        <p className="subtitle">Admin Dashboard</p>
+    <div className="page">
+      <header className="page-header">
+        <h1>{t("admin.title")}</h1>
+        <p>{t("admin.welcome", { name: user.username })}</p>
       </header>
 
-      <div className="admin-sections">
-        <section className="admin-card">
-          <h3>User Management</h3>
-          <p>View, edit, or remove users.</p>
-          <button onClick={() => navigate("/admin/users")}>Manage Users</button>
-        </section>
+      {!user.twoFactorEnabled && (
+        <p className="alert alert--warning">
+          {t("admin.twoFactorNudge")} <Link to="/profile">{t("admin.twoFactorNudgeLink")}</Link>
+        </p>
+      )}
+      {error && <p className="alert alert--error">{error}</p>}
 
-        <section className="admin-card">
-          <h3>Mood Data</h3>
-          <p>View user mood entries.</p>
-          <button onClick={() => navigate("/admin/moods")}>View Moods</button>
+      {stats && (
+        <section className="stat-row admin-stats" aria-label={t("admin.overview")}>
+          <div className="card stat">
+            <span className="stat-label">{t("admin.stats.users")}</span>
+            <span className="stat-value">{formatNumber(stats.users.total, locale)}</span>
+          </div>
+          <div className="card stat">
+            <span className="stat-label">{t("admin.stats.active")}</span>
+            <span className="stat-value">{formatNumber(stats.users.activeLast7Days, locale)}</span>
+          </div>
+          <div className="card stat">
+            <span className="stat-label">{t("admin.stats.posts")}</span>
+            <span className="stat-value">{formatNumber(stats.forum.postsLast30Days, locale)}</span>
+          </div>
+          <Link to="/admin/moderation" className={`card stat stat--link ${stats.forum.pendingReview ? "stat--alert" : ""}`}>
+            <span className="stat-label">{t("admin.stats.pending")}</span>
+            <span className="stat-value">{formatNumber(stats.forum.pendingReview, locale)}</span>
+          </Link>
         </section>
+      )}
 
-        <section className="admin-card">
-          <h3>Analytics</h3>
-          <p>Track usage and trends.</p>
-          <button onClick={() => navigate("/admin/analytics")}>View Analytics</button>
-        </section>
+      <div className="grid">
+        {SECTIONS.map(({ to, key, icon }) => (
+          <Link key={to} to={to} className="card admin-card">
+            <span className="admin-card-icon" aria-hidden="true">
+              {icon}
+            </span>
+            <h2 className="card-title">{t(`admin.sections.${key}.title`)}</h2>
+            <p className="muted">{t(`admin.sections.${key}.body`)}</p>
+          </Link>
+        ))}
       </div>
     </div>
   );
