@@ -1,77 +1,138 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
-import "./UserManagement.css"; // Create this CSS file for styling
+import { Link } from "react-router-dom";
+import PageLoader from "../../components/PageLoader.jsx";
+import api, { errorMessage } from "../../api/client.js";
+import { useAuth } from "../../context/auth.js";
+import { useI18n } from "../../i18n/context.js";
+import { useToast } from "../../context/toast.js";
+import { formatDate, formatDay } from "../../lib/format.js";
+import "./AdminDashboard.css";
+
+const ROLES = ["user", "counselor", "admin"];
 
 export default function UserManagement() {
-  const [users, setUsers] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { user: me } = useAuth();
+  const { t, locale } = useI18n();
+  const toast = useToast();
+  const [users, setUsers] = useState(null);
+  const [search, setSearch] = useState("");
 
   useEffect(() => {
-    const fetchUsers = async () => {
-      try {
-        const token = localStorage.getItem("token");
-        console.log(token);
-        const res = await axios.get("/api/admin/users", {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
-        setUsers(res.data);
-      } catch (err) {
-        console.error("Failed to fetch users:", err);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchUsers();
-  }, []);
-
-  const handleDelete = async (userId) => {
-    if (!window.confirm("Are you sure you want to delete this user?")) return;
-    try {
-      const token = localStorage.getItem("token");
-      await axios.delete(`/api/admin/users/${userId}`, {
-        headers: { Authorization: `Bearer ${token}` },
+    api
+      .get("/admin/users")
+      .then(({ data }) => setUsers(data.users))
+      .catch((error) => {
+        setUsers([]);
+        toast.error(errorMessage(error, t("errors.load")));
       });
-      setUsers(users.filter((user) => user._id !== userId));
-    } catch (err) {
-      console.error("Failed to delete user:", err);
+  }, [t, toast]);
+
+  const changeRole = async (target, role) => {
+    if (!window.confirm(t("admin.users.confirmRole", { name: target.username, role: t(`roles.${role}`) }))) return;
+    try {
+      await api.patch(`/admin/users/${target._id}/role`, { role });
+      setUsers((current) => current.map((u) => (u._id === target._id ? { ...u, role } : u)));
+      toast(t("admin.users.roleChanged"));
+    } catch (error) {
+      toast.error(errorMessage(error, t("errors.generic")));
     }
   };
 
-  return (
-    <div className="user-management-container">
-      <h2>User Management</h2>
+  const remove = async (target) => {
+    if (!window.confirm(t("admin.users.confirmDelete", { name: target.username }))) return;
+    try {
+      await api.delete(`/admin/users/${target._id}`);
+      setUsers((current) => current.filter((u) => u._id !== target._id));
+      toast(t("admin.users.deleted"));
+    } catch (error) {
+      toast.error(errorMessage(error, t("errors.generic")));
+    }
+  };
 
-      {loading ? (
-        <p className="loading-text">Loading users...</p>
-      ) : users.length === 0 ? (
-        <p className="empty-text">No users found.</p>
+  const query = search.trim().toLowerCase();
+  const visible = (users ?? []).filter(
+    (u) => !query || u.username.toLowerCase().includes(query) || u.email.toLowerCase().includes(query)
+  );
+
+  return (
+    <div className="page">
+      <Link to="/admin" className="admin-back">
+        ← {t("admin.back")}
+      </Link>
+      <header className="page-header page-header--row">
+        <div>
+          <h1>{t("admin.sections.users.title")}</h1>
+          <p>{users && t("admin.users.count", { count: users.length })}</p>
+        </div>
+        <input
+          type="search"
+          className="input"
+          style={{ maxWidth: 280 }}
+          placeholder={t("admin.users.search")}
+          aria-label={t("admin.users.search")}
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+        />
+      </header>
+
+      {!users ? (
+        <PageLoader />
       ) : (
-        <div className="table-wrapper">
-          <table className="user-table">
+        <div className="table-wrap">
+          <table className="table">
             <thead>
               <tr>
-                <th>Username</th>
-                <th>Role</th>
-                <th>Streak</th>
-                <th>Actions</th>
+                <th scope="col">{t("admin.users.username")}</th>
+                <th scope="col">{t("admin.users.email")}</th>
+                <th scope="col">{t("admin.users.role")}</th>
+                <th scope="col">{t("admin.users.joined")}</th>
+                <th scope="col">{t("admin.users.lastCheckIn")}</th>
+                <th scope="col">
+                  <span className="sr-only">{t("admin.users.actions")}</span>
+                </th>
               </tr>
             </thead>
             <tbody>
-              {users.map((user) => (
-                <tr key={user._id}>
-                  <td>{user.username}</td>
-                  <td>{user.role}</td>
-                  <td>{user.streak || 0}</td>
-                  <td>
-                    <button onClick={() => handleDelete(user._id)} className="delete-btn">
-                      Delete
-                    </button>
-                  </td>
-                </tr>
-              ))}
+              {visible.map((u) => {
+                const isMe = u._id === me._id;
+                return (
+                  <tr key={u._id}>
+                    <td>
+                      {u.username} {isMe && <span className="badge">{t("forum.you")}</span>}
+                    </td>
+                    <td>
+                      {u.email} {!u.emailVerified && <span className="badge badge--accent">{t("admin.users.unverified")}</span>}
+                    </td>
+                    <td>
+                      <select
+                        className="select"
+                        value={u.role}
+                        disabled={isMe}
+                        aria-label={t("admin.users.roleFor", { name: u.username })}
+                        onChange={(event) => changeRole(u, event.target.value)}
+                      >
+                        {ROLES.map((role) => (
+                          <option key={role} value={role}>
+                            {t(`roles.${role}`)}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td>{u.createdAt ? formatDate(u.createdAt, locale) : "—"}</td>
+                    <td>
+                      {u.lastCheckIn ? formatDay(u.lastCheckIn, locale) : "—"}{" "}
+                      <span className="muted small">({u.checkIns})</span>
+                    </td>
+                    <td>
+                      {!isMe && (
+                        <button type="button" className="btn btn--danger btn--small" onClick={() => remove(u)}>
+                          {t("common.delete")}
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
