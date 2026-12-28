@@ -1,45 +1,62 @@
 import { useEffect, useState } from "react";
-import Blog from "../components/Blog";
-// import "./Blogs.css";
+import { Link } from "react-router-dom";
+import BlogCard from "../components/Blog.jsx";
+import Field from "../components/Field.jsx";
+import PageLoader from "../components/PageLoader.jsx";
+import api, { errorMessage } from "../api/client.js";
+import { useAuth, isWriter } from "../context/auth.js";
+import { useT } from "../i18n/context.js";
 
-function Blogs() {
-  const [blogs, setBlogs] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const token = localStorage.getItem("token");
+export default function Blogs() {
+  const t = useT();
+  const { user } = useAuth();
+  const [blogs, setBlogs] = useState(null);
+  const [error, setError] = useState(null);
+  const [search, setSearch] = useState("");
 
   useEffect(() => {
-    fetch("/api/blogs", {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    })
-      .then((res) => res.json())
-      .then((data) => {
-        setBlogs(data.blogs);
-        setLoading(false);
-      })
-      .catch((err) => {
-        console.error("Failed to load blogs:", err);
-        setLoading(false);
-      });
-  }, []);
+    api
+      .get("/blogs")
+      .then(({ data }) => setBlogs(data.blogs))
+      .catch((err) => setError(errorMessage(err, t("errors.load"))));
+  }, [t]);
+
+  const query = search.trim().toLowerCase();
+  const visible = (blogs ?? []).filter(
+    (blog) =>
+      !query ||
+      blog.title.toLowerCase().includes(query) ||
+      blog.content.toLowerCase().includes(query) ||
+      blog.tags?.some((tag) => tag.toLowerCase().includes(query))
+  );
 
   return (
-    <div className="blogs-page">
-      <h2>Latest Blogs</h2>
-      {loading ? (
-        <p>Loading blogs...</p>
-      ) : blogs.length === 0 ? (
-        <p>No blogs yet.</p>
-      ) : (
-        <div className="blogs-list">
-          {blogs.map((blog) => (
-            <Blog key={blog._id} blog={blog} />
+    <div className="page page--narrow">
+      <header className="page-header page-header--row">
+        <div>
+          <h1>{t("blogs.title")}</h1>
+          <p>{t("blogs.subtitle")}</p>
+        </div>
+        {isWriter(user) && (
+          <Link to="/manage/blogs" className="btn btn--secondary">
+            {t("blogs.write")}
+          </Link>
+        )}
+      </header>
+
+      {error && <p className="alert alert--error">{error}</p>}
+      {!blogs && !error && <PageLoader />}
+      {blogs && (
+        <div className="stack">
+          {blogs.length > 0 && (
+            <Field label={t("blogs.search")} type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
+          )}
+          {visible.map((blog) => (
+            <BlogCard key={blog._id} blog={blog} />
           ))}
+          {visible.length === 0 && <p className="empty-state">{t(blogs.length ? "blogs.noMatches" : "blogs.empty")}</p>}
         </div>
       )}
     </div>
   );
 }
-
-export default Blogs;
