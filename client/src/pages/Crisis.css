@@ -1,67 +1,91 @@
-.crisis-container {
-  padding: 2rem;
-  max-width: 700px;
-  margin: auto;
-  background: #fff3f3;
-  border-radius: 16px;
-  box-shadow: 0 0 15px rgba(255, 0, 0, 0.1);
-  text-align: center;
-  margin-top: 10vh;
+.crisis-hero {
+  padding: var(--space-6);
+  margin-bottom: var(--space-6);
+  border-radius: var(--radius-lg);
+  background: var(--color-danger-soft);
 }
 
-.crisis-container h1 {
-  color: #c62828;
-  font-size: 2rem;
+.crisis-hero p {
+  font-size: 1.1rem;
 }
 
-.crisis-actions {
-  margin-top: 1.5rem;
+.crisis-emergency {
+  margin: 0;
+}
+
+.helplines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.helpline {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.helpline:hover {
+  border-color: var(--color-danger);
+}
+
+.helpline-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+  flex-shrink: 0;
+}
+
+.helpline-text {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  flex: 1;
 }
 
-.crisis-button {
-  padding: 1rem;
-  border: none;
-  border-radius: 12px;
-  font-size: 1rem;
-  cursor: pointer;
-  color: white;
+.helpline-number {
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: var(--color-danger);
+  white-space: nowrap;
 }
 
-.crisis-button.emergency {
-  background-color: #d32f2f;
+.crisis-now {
+  margin: var(--space-6) 0;
 }
 
-.crisis-button.counselor {
-  background-color: #1976d2;
+.crisis-now .row {
+  margin-bottom: var(--space-5);
 }
 
-.crisis-button.breathe {
-  background-color: #388e3c;
+.grounding li + li {
+  margin-top: var(--space-1);
 }
 
 .crisis-resources {
-  margin-top: 2rem;
-  text-align: left;
+  padding-left: 1.2rem;
 }
 
-.crisis-resources h2 {
-  font-size: 1.2rem;
-  margin-bottom: 0.5rem;
+.crisis-resources li + li {
+  margin-top: var(--space-2);
 }
 
-.crisis-resources ul {
-  list-style: none;
-  padding-left: 0;
-}
+@media (max-width: 520px) {
+  .helpline {
+    flex-wrap: wrap;
+  }
 
-.crisis-resources li {
-  margin: 0.3rem 0;
-}
-
-.crisis-resources a {
-  color: #c62828;
-  text-decoration: underline;
+  .helpline-number {
+    width: 100%;
+    padding-left: 60px;
+  }
 }
